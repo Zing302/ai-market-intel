@@ -1,16 +1,20 @@
 # AI Market Intelligence
 
+[![Tests](https://github.com/Zing302/ai-market-intel/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Zing302/ai-market-intel/actions/workflows/tests.yml)
+
 An automated pipeline that runs a multi-agent "finance firm" on 20 tracked stocks, delivering a daily briefing email with structured trade signals, sentiment analysis, and earnings intelligence.
 
 ## What It Does
 
-Three times per market day, a four-agent pipeline runs on every tracked symbol and produces structured BUY/HOLD/SELL recommendations. At 5pm ET you receive one email with:
+Three times per market day, a four-agent pipeline runs on every tracked symbol and produces structured BUY/HOLD/SELL recommendations. At 5pm ET you receive one email (HTML with a plain-text alternative) built from a typed digest (`reports/schema.py`):
 
-- **Trading signals** — approved BUY/HOLD/SELL with conviction scores, rationale, and techniques used
-- **Stock summary** — open, close, high, low, % change for all tracked symbols
-- **Alerts** — any stock that moved 5%+ in 24 hours
-- **Trend report** — AI/sector keyword spikes detected across 800+ news headlines
-- **Earnings intelligence** — AI capex signals and sentiment from SEC 8-K filings
+- **Breadth** — up/down count, average % change, best and worst movers
+- **Actionable** — signals sorted by conviction band (high → medium → low → untrusted), each with its score, rationale, techniques used, news/sentiment evidence, and any flags
+- **Watch** — lower-priority signals, one line each
+- **Withheld** — how many signals the manager held back or overrode to HOLD
+- **Data health** — per-feed status (prices, news, trends, transcripts, sentiment): row count today and last run time, so a dead feed is visible instead of silently missing
+
+Each signal carries explicit flags (e.g. `news feed stale`, `sentiment unreadable`, `under 22d price history`, `score outside -1..1`, `overridden to HOLD`, `AI capex dollars named`). A signal with no supporting evidence is banded **untrusted** regardless of its score, so it can't appear as high conviction. Signals are marked as reported only after the email sends, so a failed send is retried with the same signals.
 
 ## Web Dashboard
 
@@ -39,7 +43,8 @@ local Ollama model without any call-site changes — see
 ```
 Yahoo Finance ──────────────────────────────────────────────► stock_prices
 SEC EDGAR ──► transcript_ingester ───────────────────────────► summaries
-Google News ──► news_fetcher ──► trend_detector ─────────────► trends
+Google News ──► news_fetcher ──► trend_detector ─────────────► articles · trends
+(RSS, 20 tickers)
 
                     ┌──────────────────────────────────────────────────┐
                     │  Recommendation Pipeline  (3x/day, 20 tickers)   │
@@ -62,8 +67,9 @@ Google News ──► news_fetcher ──► trend_detector ──────�
 
                     Postgres (stock_prices · summaries · trends · recommendations)
                           │                                        │
-                   reporter.py ──► Gmail                    web/ (Flask, :5001)
-                   (daily 5pm briefing)               Postgres intel + live yfinance
+         digest.py ──► render_text / render_html        web/ (Flask, :5001)
+                   │                                  Postgres intel + live yfinance
+         reporter.py ──► Gmail (daily 5pm briefing)
                                                         watchlist — see Web Dashboard
 ```
 
@@ -107,11 +113,15 @@ Four named signals the trader weighs on every call:
 
 | Sector | Symbols |
 |---|---|
-| Tech | NVDA · AMD · MSFT · GOOGL · AVGO · TSM · AAPL · INTC |
-| Energy | XOM · CVX · COP · SLB |
-| Entertainment | NFLX · DIS · SPOT · RBLX |
-| Finance | JPM · BAC · GS |
-| Healthcare | UNH |
+| Tech | NVDA · AMD · MSFT · GOOGL · META · AMZN · TSM · AVGO |
+| Energy | XOM · CVX · OXY |
+| Entertainment | DIS · NFLX · WBD |
+| Finance | JPM · GS · BAC |
+| Healthcare | UNH · JNJ · PFE |
+
+The list is seeded by `setup_db.py` (`TRACKED_SYMBOLS_SEED`). Every symbol has a
+Google News RSS feed in `data/news_fetcher.py` (`FEEDS`); a test fails if a
+tracked symbol is added without one.
 
 ## Tech Stack
 
@@ -182,7 +192,11 @@ data/
   trend_detector.py  keyword trend detection
   transcript_ingester.py  SEC 8-K summarization
 reports/
-  reporter.py        email assembly and delivery
+  schema.py          typed digest: flags, conviction bands, dataclasses
+  digest.py          builds the digest from Postgres (incl. feed health)
+  render_text.py     plain-text email body
+  render_html.py     HTML email body (inline styles, escaped content)
+  reporter.py        thin orchestrator: build → render → send → mark reported
 web/
   app.py             Flask routes ({success,...} JSON envelopes)
   data_access.py     read-only Postgres queries (dashboard)
@@ -190,13 +204,25 @@ web/
   templates/, static/  dashboard UI (:5001, scripts/run_web.sh)
 scripts/
   run_*.sh           cron wrappers for each job
-  cleanup_db.py      per-table row retention (2–90 days)
+  cleanup_db.py      per-table row retention (2–120 days)
   outcome_backfill.py  7-day recommendation scoring
 utils/
   llm.py               provider abstraction (Anthropic default / Ollama)
   anthropic_client.py  retry + token helpers (used by AnthropicProvider)
   symbols.py           DB-backed ticker cache
   circuit_breaker.py   per-source failure isolation
+  clock.py             US/Eastern report clock with host-local fallback
+  email_sender.py      multipart/alternative (plain text first) Gmail sender
 tests/
-  unit/              189 tests, all passing
+  unit/              366 tests, all passing
 ```
+
+## Testing
+
+```bash
+conda run -n market_env python -m pytest -q
+```
+
+GitHub Actions (`.github/workflows/tests.yml`) runs the full suite on Python 3.12
+for every push to `main` and every pull request. Tests mock the database and LLM
+calls, so no API keys or Postgres are needed.
