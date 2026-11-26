@@ -175,6 +175,16 @@ def test_news_fetcher_bad_row_preserves_batch():
     assert "ROLLBACK TO SAVEPOINT" in sql
 
 
+def test_every_tracked_symbol_has_a_news_feed():
+    """12 of 20 tracked symbols once had no feed and were permanently flagged stale."""
+    from data.news_fetcher import FEEDS
+    from setup_db import TRACKED_SYMBOLS_SEED
+
+    tracked = {sym for sym, _ in TRACKED_SYMBOLS_SEED}
+    missing = tracked - {sym for sym, urls in FEEDS.items() if urls}
+    assert not missing, f"tracked symbols with no news feed: {sorted(missing)}"
+
+
 # ── trader / run: out-of-range scores reached SQL ──────────────────────────────
 
 def test_trader_flags_out_of_range_score():

@@ -20,6 +20,18 @@ FEEDS = {
     "AMZN":  ["https://news.google.com/rss/search?q=Amazon+stock&hl=en-US&gl=US&ceid=US:en"],
     "AVGO":  ["https://news.google.com/rss/search?q=Broadcom+stock&hl=en-US&gl=US&ceid=US:en"],
     "TSM":   ["https://news.google.com/rss/search?q=TSMC+semiconductor&hl=en-US&gl=US&ceid=US:en"],
+    "XOM":   ["https://news.google.com/rss/search?q=Exxon+Mobil+stock&hl=en-US&gl=US&ceid=US:en"],
+    "CVX":   ["https://news.google.com/rss/search?q=Chevron+stock&hl=en-US&gl=US&ceid=US:en"],
+    "OXY":   ["https://news.google.com/rss/search?q=Occidental+Petroleum+stock&hl=en-US&gl=US&ceid=US:en"],
+    "DIS":   ["https://news.google.com/rss/search?q=Disney+stock&hl=en-US&gl=US&ceid=US:en"],
+    "NFLX":  ["https://news.google.com/rss/search?q=Netflix+stock&hl=en-US&gl=US&ceid=US:en"],
+    "WBD":   ["https://news.google.com/rss/search?q=Warner+Bros+Discovery+stock&hl=en-US&gl=US&ceid=US:en"],
+    "JPM":   ["https://news.google.com/rss/search?q=JPMorgan+Chase+stock&hl=en-US&gl=US&ceid=US:en"],
+    "GS":    ["https://news.google.com/rss/search?q=Goldman+Sachs+stock&hl=en-US&gl=US&ceid=US:en"],
+    "BAC":   ["https://news.google.com/rss/search?q=Bank+of+America+stock&hl=en-US&gl=US&ceid=US:en"],
+    "UNH":   ["https://news.google.com/rss/search?q=UnitedHealth+stock&hl=en-US&gl=US&ceid=US:en"],
+    "JNJ":   ["https://news.google.com/rss/search?q=Johnson+%26+Johnson+stock&hl=en-US&gl=US&ceid=US:en"],
+    "PFE":   ["https://news.google.com/rss/search?q=Pfizer+stock&hl=en-US&gl=US&ceid=US:en"],
 }
 
 
