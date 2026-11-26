@@ -29,3 +29,7 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Local tooling / planning notes
+.gstack/
+plans/
